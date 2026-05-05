@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RICK OWENS • CONCEPT STORE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <link rel="stylesheet" href="Style.css">
+  <style>
+    .product-card {
+      transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .product-card:hover {
+      transform: translateY(-20px) scale(1.03);
+    }
+    .fly-item {
+      position: fixed;
+      z-index: 9999;
+      width: 100px;
+      height: 100px;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgb(0 0 0);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-black text-white min-h-screen">
+
+  <!-- HEADER -->
+  <header class="fixed top-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-lg border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-6 py-6 flex justify-between items-center">
+      <h1 class="text-4xl font-bold tracking-tighter title-font">RICK OWENS</h1>
+      <nav class="hidden md:flex gap-10 text-sm uppercase tracking-widest">
+        <a href="#" class="hover:text-gray-400">MAINLINE</a>
+        <a href="#" class="hover:text-gray-400">DRKSHDW</a>
+        <a href="#" class="hover:text-gray-400">ARCHIVE</a>
+      </nav>
+      <button id="cart-btn" class="flex items-center gap-3 text-lg font-medium">
+        CART <span id="cart-count" class="font-mono bg-white text-black px-2.5 py-0.5 rounded-full text-sm">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="pt-32 pb-20">
+    <div class="max-w-7xl mx-auto px-6">
+      <h2 class="text-6xl md:text-7xl font-bold title-font text-center mb-3">FALL / WINTER 2026</h2>
+      <p class="text-center text-gray-400 mb-16 text-lg">Dystopian Luxury</p>
+
+      <!-- Filters -->
+      <div class="flex justify-center gap-3 mb-12 flex-wrap" id="filters">
+        <button data-filter="all" class="active px-8 py-3 rounded-full border border-white/30 hover:border-white">ALL</button>
+        <button data-filter="pants" class="px-8 py-3 rounded-full border border-white/30 hover:border-white">PANTS</button>
+        <button data-filter="shoes" class="px-8 py-3 rounded-full border border-white/30 hover:border-white">SHOES</button>
+        <button data-filter="top" class="px-8 py-3 rounded-full border border-white/30 hover:border-white">TOPS</button>
+      </div>
+
+      <!-- Products -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="products-grid"></div>
+    </div>
+  </main>
+
+  <!-- PRODUCT MODAL -->
+  <div id="product-modal" class="hidden fixed inset-0 bg-black/95 z-[100] flex items-center justify-center p-4">
+    <div class="bg-zinc-900 w-full max-w-4xl rounded-3xl overflow-hidden">
+      <button id="close-modal" class="absolute top-6 right-6 text-5xl text-white/70 hover:text-white z-10">×</button>
+      
+      <div class="flex flex-col md:flex-row">
+        <div class="md:w-1/2 bg-black">
+          <img id="modal-image" class="w-full h-full object-cover" alt="">
+        </div>
+        <div class="md:w-1/2 p-10">
+          <h2 id="modal-name" class="text-4xl font-bold mb-2"></h2>
+          <p id="modal-price" class="text-3xl font-mono text-gray-300 mb-8"></p>
+          <p id="modal-desc" class="text-gray-400 mb-10"></p>
+
+          <p class="uppercase text-xs tracking-widest mb-4">Size</p>
+          <div class="flex gap-3 mb-10" id="size-options">
+            <button data-size="S" class="size-btn px-6 py-4 border border-white/40 rounded-2xl">S</button>
+            <button data-size="M" class="size-btn px-6 py-4 border border-white/40 rounded-2xl">M</button>
+            <button data-size="L" class="size-btn px-6 py-4 border border-white/40 rounded-2xl bg-white text-black">L</button>
+            <button data-size="XL" class="size-btn px-6 py-4 border border-white/40 rounded-2xl">XL</button>
+          </div>
+
+          <button id="add-to-cart-modal" 
+                  class="w-full py-6 bg-white text-black font-bold text-xl rounded-2xl hover:bg-gray-200">
+            ADD TO CART
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CART MODAL -->
+  <div id="cart-modal" class="hidden fixed inset-0 bg-black/95 z-[100] flex items-center justify-center p-4">
+    <div class="bg-zinc-900 w-full max-w-md rounded-3xl overflow-hidden">
+      <div class="p-8 border-b border-white/10 flex justify-between">
+        <h3 class="text-2xl font-semibold">YOUR CART</h3>
+        <button id="close-cart" class="text-4xl leading-none">×</button>
+      </div>
+      <div id="cart-items" class="p-6 max-h-[60vh] overflow-y-auto"></div>
+      <div class="p-8 border-t border-white/10">
+        <div class="flex justify-between text-xl mb-6">
+          <span>TOTAL</span>
+          <span id="cart-total" class="font-mono">$0</span>
+        </div>
+        <button class="w-full py-6 bg-white text-black font-bold rounded-2xl">PROCEED TO CHECKOUT</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const products = [
+      { id: 1, name: "DRKSHDW Pod Pants", price: 1290, category: "pants", img: "https://picsum.photos/id/1015/800/1000", desc: "Oversized fit with signature pockets" },
+      { id: 2, name: "Leather Ramones", price: 890, category: "shoes", img: "https://picsum.photos/id/106/800/1000", desc: "High-top signature sneakers" },
+      { id: 3, name: "Mohair Cardigan", price: 1450, category: "top", img: "https://picsum.photos/id/201/800/1000", desc: "Distressed premium knit" },
+      { id: 4, name: "Oversized Bomber", price: 1850, category: "top", img: "https://picsum.photos/id/251/800/1000", desc: "Heavy technical nylon" },
+      { id: 5, name: "Distressed Denim", price: 980, category: "pants", img: "https://picsum.photos/id/301/800/1000", desc: "Wide-leg destroyed denim" },
+      { id: 6, name: "Crepe Sole Boots", price: 1250, category: "shoes", img: "https://picsum.photos/id/401/800/1000", desc: "Signature tall boots" }
+    ];
+
+    let cart = [];
+    let selectedSize = "L";
+
+    function renderProducts(items) {
+      const container = document.getElementById('products-grid');
+      container.innerHTML = '';
+
+      items.forEach(product => {
+        const card = document.createElement('div');
+        card.className = 'product-card bg-zinc-900 rounded-3xl overflow-hidden cursor-pointer';
+        card.innerHTML = `
+          <img src="${product.img}" class="w-full aspect-square object-cover">
+          <div class="p-6">
+            <h3 class="text-xl font-semibold">${product.name}</h3>
+            <p class="text-2xl font-mono mt-2">$${product.price}</p>
+            <button class="add-to-cart-btn mt-6 w-full py-4 bg-white text-black font-medium rounded-2xl">ADD TO CART</button>
+          </div>
+        `;
+        card.addEventListener('click', (e) => {
+          if (!e.target.classList.contains('add-to-cart-btn')) {
+            showProductModal(product);
+          }
+        });
+        card.querySelector('.add-to-cart-btn').addEventListener('click', (e) => {
+          e.stopImmediatePropagation();
+          addToCart(product, card.querySelector('img'));
+        });
+        container.appendChild(card);
+      });
+    }
+
+    function flyToCart(imgElement) {
+      const rect = imgElement.getBoundingClientRect();
+      const fly = document.createElement('img');
+      fly.src = imgElement.src;
+      fly.className = 'fly-item';
+      fly.style.left = rect.left + 'px';
+      fly.style.top = rect.top + 'px';
+      document.body.appendChild(fly);
+
+      const cartBtn = document.getElementById('cart-btn');
+      const cartRect = cartBtn.getBoundingClientRect();
+
+      gsap.to(fly, {
+        x: cartRect.left - rect.left + 20,
+        y: cartRect.top - rect.top,
+        scale: 0.2,
+        rotation: 25,
+        opacity: 0,
+        duration: 0.85,
+        ease: "power2.inOut",
+        onComplete: () => fly.remove()
+      });
+    }
+
+    function addToCart(product, imgElement = null) {
+      cart.push({ ...product, size: selectedSize });
+      document.getElementById('cart-count').textContent = cart.length;
+
+      if (imgElement) flyToCart(imgElement);
+
+      // Toast
+      const toast = document.createElement('div');
+      toast.style.cssText = 'position:fixed; bottom:30px; left:50%; transform:translateX(-50%); background:white; color:black; padding:16px 24px; border-radius:9999px; font-weight:600; z-index:2000;';
+      toast.textContent = `${product.name} (${selectedSize}) добавлен`;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 2000);
+    }
+
+    function showProductModal(product) {
+      document.getElementById('modal-image').src = product.img;
+      document.getElementById('modal-name').textContent = product.name;
+      document.getElementById('modal-price').textContent = `$${product.price}`;
+      document.getElementById('modal-desc').textContent = product.desc;
+      document.getElementById('product-modal').classList.remove('hidden');
+    }
+
+    // Event Listeners
+    document.addEventListener('DOMContentLoaded', () => {
+      renderProducts(products);
+
+      // Size selection
+      document.querySelectorAll('.size-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('bg-white', 'text-black'));
+          btn.classList.add('bg-white', 'text-black');
+          selectedSize = btn.dataset.size;
+        });
+      });
+
+      // Add from modal
+      document.getElementById('add-to-cart-modal').addEventListener('click', () => {
+        const productId = Math.floor(Math.random() * 6) + 1;
+        const product = products.find(p => p.id === productId);
+        const img = document.getElementById('modal-image');
+        addToCart(product, img);
+        document.getElementById('product-modal').classList.add('hidden');
+      });
+
+      // Filters
+      document.querySelectorAll('#filters button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#filters button').forEach(b => b.classList.remove('active', 'border-white'));
+          btn.classList.add('active', 'border-white');
+
+          const filter = btn.dataset.filter;
+          const filtered = filter === 'all' ? products : products.filter(p => p.category === filter);
+          renderProducts(filtered);
+        });
+      });
+
+      // Cart Modal
+      document.getElementById('cart-btn').addEventListener('click', () => {
+        const modal = document.getElementById('cart-modal');
+        const container = document.getElementById('cart-items');
+        container.innerHTML = '';
+
+        if (cart.length === 0) {
+          container.innerHTML = `<p class="text-center py-20 text-gray-400">Корзина пуста</p>`;
+        } else {
+          cart.forEach((item, index) => {
+            const div = document.createElement('div');
+            div.className = "flex gap-4 mb-8";
+            div.innerHTML = `
+              <img src="${item.img}" class="w-20 h-20 object-cover rounded-xl">
+              <div class="flex-1">
+                <h4 class="font-medium">${item.name}</h4>
+                <p class="text-gray-400">Size: ${item.size} • $${item.price}</p>
+                <button onclick="removeFromCart(${index})" class="text-red-500 text-sm mt-3">Remove</button>
+              </div>
+            `;
+            container.appendChild(div);
+          });
+        }
+        document.getElementById('cart-total').textContent = '$' + cart.reduce((sum, i) => sum + i.price, 0);
+        modal.classList.remove('hidden');
+      });
+
+      document.getElementById('close-modal').addEventListener('click', () => document.getElementById('product-modal').classList.add('hidden'));
+      document.getElementById('close-cart').addEventListener('click', () => document.getElementById('cart-modal').classList.add('hidden'));
+    });
+
+    window.removeFromCart = function(index) {
+      cart.splice(index, 1);
+      document.getElementById('cart-btn').click();
+    };
+  </script>
+</body>
+</html>
